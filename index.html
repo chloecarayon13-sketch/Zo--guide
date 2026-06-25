@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide Zoé — Matchups</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f5f0;color:#1a1a1a;padding:1rem}
+.wrap{max-width:680px;margin:0 auto;padding:1rem 0}
+h1{font-size:20px;font-weight:500;margin-bottom:1.25rem}
+.search-row{display:flex;gap:8px;margin-bottom:1rem;align-items:center}
+.search-row input{flex:1;font-size:14px;padding:8px 12px;border:1px solid #ddd;border-radius:8px;background:#fff;outline:none}
+.search-row input:focus{border-color:#aaa}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem}
+.filter-btn{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #ccc;background:#fff;color:#666;cursor:pointer}
+.filter-btn.active{background:#eee;color:#111;border-color:#999;font-weight:500}
+.section{margin-bottom:1.25rem}
+.section-title{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:#999;margin-bottom:6px;padding-left:2px}
+.champ-list{display:flex;flex-direction:column;gap:4px}
+.champ-card{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:8px 12px;cursor:pointer}
+.champ-card:hover{border-color:#bbb}
+.champ-card.open{border-color:#888}
+.champ-header{display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;padding:2px 7px;border-radius:999px;font-weight:500;white-space:nowrap}
+.badge.bubble{background:#EEEDFE;color:#3C3489}
+.badge.std{background:#E6F1FB;color:#0C447C}
+.badge.anti{background:#FAECE7;color:#712B13}
+.badge.tank{background:#EAF3DE;color:#27500A}
+.champ-name{font-size:14px;font-weight:500;flex:1}
+.diff-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.diff-0{background:#3B6D11}.diff-1{background:#639922}.diff-2{background:#EF9F27}.diff-3{background:#D85A30}.diff-4{background:#E24B4A}
+.champ-detail{margin-top:8px;padding-top:8px;border-top:1px solid #eee;font-size:13px;color:#555;line-height:1.5;display:none}
+.champ-card.open .champ-detail{display:block}
+.rune-box{margin-top:8px;background:#f9f9f7;border-radius:8px;padding:8px 10px;font-size:12px;color:#666;line-height:1.8}
+.rune-box .tree{font-weight:500;color:#222;font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-top:6px}
+.rune-box .tree:first-child{margin-top:0}
+.chevron{font-size:16px;color:#aaa;transition:transform .15s;margin-left:auto}
+.champ-card.open .chevron{transform:rotate(180deg)}
+.empty{color:#aaa;font-size:14px;padding:1rem 0;text-align:center}
+.items{font-size:12px;color:#999;margin-top:4px;display:block}
+@media(prefers-color-scheme:dark){
+body{background:#1a1a1a;color:#eee}
+.search-row input{background:#2a2a2a;border-color:#444;color:#eee}
+.filter-btn{background:#2a2a2a;border-color:#444;color:#aaa}
+.filter-btn.active{background:#333;color:#eee;border-color:#666}
+.champ-card{background:#242424;border-color:#333}
+.champ-card:hover{border-color:#555}
+.champ-card.open{border-color:#777}
+.champ-name{color:#eee}
+.champ-detail{color:#aaa;border-top-color:#333}
+.rune-box{background:#2a2a2a}
+.rune-box .tree{color:#ddd}
+.badge.bubble{background:#26215C;color:#CECBF6}
+.badge.std{background:#042C53;color:#B5D4F4}
+.badge.anti{background:#4A1B0C;color:#F5C4B3}
+.badge.tank{background:#173404;color:#C0DD97}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Guide Zoé — Matchups</h1>
+<div class="search-row">
+  <input type="text" id="search" placeholder="Chercher un champion…" oninput="render()">
+</div>
+<div class="filters">
+  <button class="filter-btn active" onclick="setFilter(this,'all')">Tous</button>
+  <button class="filter-btn" onclick="setFilter(this,'bubble')">Style bubble</button>
+  <button class="filter-btn" onclick="setFilter(this,'std')">Standard</button>
+  <button class="filter-btn" onclick="setFilter(this,'anti')">Anti-assassin</button>
+  <button class="filter-btn" onclick="setFilter(this,'tank')">Anti-tank mid</button>
+</div>
+<div id="root"></div>
+</div>
+<script>
+const RUNES={
+  bubble:`<div class="tree">Sorcellerie (principale)</div>Aery · Manteau nuageux · Transcendance · Brûlure<div class="tree">Précision (secondaire)</div>Légende : accélération · Abattage`,
+  std:`<div class="tree">Domination (principale)</div>Électrocution · Ruée offensive · Balise de profondeur · Chasseur ultime<div class="tree">Sorcellerie (secondaire)</div>Manteau nuageux · Transcendance`,
+  anti:`<div class="tree">Domination (principale)</div>Électrocution · Goût du sang · Balise de profondeur · Chasseur ultime<div class="tree">Sorcellerie (secondaire)</div>Manteau nuageux · Brûlure`,
+  tank:`<div class="tree">Inspiration (principale)</div>Premier coup · Remise immédiate · Livraison de biscuit · Savoir cosmique<div class="tree">Précision (secondaire)</div>Légende : accélération · Abattage`,
+};
+const DATA=[
+  {n:"Sion",s:"tank",d:0,tip:"Beaucoup de poke gratuit, lane généralement confortable.",items:""},
+  {n:"Cho'Gath",s:"tank",d:0,tip:"Harceler constamment, profiter de son manque de mobilité.",items:""},
+  {n:"Galio",s:"tank",d:1,tip:"Difficile à tuer, jouer surtout pour accumuler l'or avec Premier coup.",items:""},
+  {n:"Mundo",s:"tank",d:1,tip:"Très difficile à tuer après quelques niveaux. Jouer pour le poke et l'avantage de farm.",items:"Orbe de l'oubli tôt"},
+  {n:"Brand",s:"std",d:0,tip:"Chercher les bulles dès qu'il avance pour poke.",items:""},
+  {n:"Lux",s:"std",d:0,tip:"Si elle rate son Q, tu peux souvent prendre le contrôle du trade.",items:""},
+  {n:"Zyra",s:"std",d:0,tip:"Faire attention aux plantes mais matchup très punissable.",items:""},
+  {n:"Seraphine",s:"std",d:0,tip:"Chercher les all-ins dès qu'elle rate son contrôle.",items:""},
+  {n:"Kayle",s:"std",d:0,tip:"Punir agressivement avant le niveau 6 et empêcher son scaling.",items:""},
+  {n:"Veigar",s:"std",d:0,tip:"Chercher les bulles dès qu'il utilise sa cage. Tu peux le punir avant son scaling.",items:""},
+  {n:"Ziggs",s:"std",d:1,tip:"Profiter du moindre mauvais placement pour chercher une bulle.",items:""},
+  {n:"Annie",s:"std",d:1,tip:"Surveiller son nombre de stacks de passif avant de s'avancer.",items:""},
+  {n:"Aurelion Sol",s:"std",d:1,tip:"Le harceler constamment avant qu'il commence à vraiment scaler. Chercher les kills tôt.",items:""},
+  {n:"Zilean",s:"std",d:1,tip:"Le punir avant qu'il obtienne beaucoup de réduction des délais.",items:""},
+  {n:"Morgana",s:"std",d:1,tip:"Forcer les échanges quand son bouclier noir est en récupération.",items:""},
+  {n:"Neeko",s:"std",d:1,tip:"Faire attention à son clone et à son ultime. Lane généralement favorable.",items:""},
+  {n:"Corki",s:"std",d:1,tip:"Le punir avant ses objets. Éviter les échanges lorsqu'il possède beaucoup de missiles.",items:""},
+  {n:"Twisted Fate",s:"std",d:1,tip:"Punir agressivement la lane et ping ses roams en permanence.",items:""},
+  {n:"Hwei",s:"std",d:2,tip:"Beaucoup de skillshots à esquiver mais très vulnérable à une bulle touchée.",items:""},
+  {n:"Taliyah",s:"std",d:2,tip:"Attention au combo W-E, jouer les esquives avant d'agresser.",items:""},
+  {n:"Ekko",s:"std",d:2,tip:"Attention à son niveau 2 et ses all-ins après le niveau 6. Éviter de lui donner des trades gratuits.",items:""},
+  {n:"Kassadin",s:"std",d:2,tip:"Le harceler constamment avant le niveau 6. Après le niveau 11, éviter les duels inutiles.",items:""},
+  {n:"Katarina",s:"std",d:2,tip:"Garder la bulle pour interrompre ses agressions. Très important de ping ses roams.",items:""},
+  {n:"Vel'Koz",s:"std",d:2,tip:"Bouger constamment pour esquiver ses compétences et punir son absence de mobilité.",items:""},
+  {n:"Xerath",s:"std",d:2,tip:"Beaucoup de skillshots à esquiver mais très vulnérable si tu touches une bulle.",items:""},
+  {n:"Aurora",s:"std",d:2,tip:"Faire attention à ses déplacements et à son ultime, mais elle reste punissable avant ses objets.",items:""},
+  {n:"Ahri",s:"std",d:2,tip:"Matchup très skill-dépendant. Celui qui touche son contrôle prend souvent l'avantage.",items:""},
+  {n:"LeBlanc",s:"std",d:3,tip:"Matchup très mécanique. Garder souvent ta bulle pour son retour de W.",items:""},
+  {n:"Mel",s:"std",d:2,tip:"Attention à son renvoi de projectiles, attendre qu'il soit utilisé avant de chercher un gros combo.",items:""},
+  {n:"Vex",s:"std",d:2,tip:"Éviter de gaspiller les déplacements quand sa passif est disponible.",items:"Banshee tôt"},
+  {n:"Vladimir",s:"bubble",d:1,tip:"Lane assez stable. Harceler avant qu'il puisse utiliser son sustain.",items:"Orbe de l'oubli rapidement"},
+  {n:"Sylas",s:"bubble",d:1,tip:"Éviter les trades longs et abuser du poke avant qu'il puisse utiliser son sustain.",items:"Orbe de l'oubli rapidement"},
+  {n:"Orianna",s:"bubble",d:1,tip:"Jouer pour le poke régulier et éviter les échanges trop longs.",items:""},
+  {n:"Kennen",s:"bubble",d:1,tip:"Éviter les trades prolongés lorsqu'il accumule ses marques.",items:""},
+  {n:"Viktor",s:"bubble",d:2,tip:"Lane assez stable, chercher le poke plutôt que les all-ins forcés.",items:""},
+  {n:"Heimerdinger",s:"bubble",d:2,tip:"Jouer pour gratter les PV, éviter de forcer dans ses tourelles.",items:""},
+  {n:"Rumble",s:"bubble",d:2,tip:"Éviter les combats rapprochés et profiter de sa faible portée.",items:""},
+  {n:"Lissandra",s:"bubble",d:2,tip:"Lane difficile à tuer, privilégier le poke et les roams.",items:""},
+  {n:"Jayce",s:"bubble",d:2,tip:"Chercher les échanges quand il est en forme canon et éviter son burst en mêlée.",items:""},
+  {n:"Ryze",s:"bubble",d:2,tip:"Le harceler constamment avant qu'il obtienne plusieurs niveaux et objets.",items:""},
+  {n:"Azir",s:"bubble",d:2,tip:"Jouer pour le poke constant plutôt que pour les all-ins.",items:""},
+  {n:"Swain",s:"bubble",d:2,tip:"Éviter de te faire attraper par son E.",items:"Orbe de l'oubli assez tôt"},
+  {n:"Cassiopeia",s:"bubble",d:3,tip:"Éviter les trades longs à tout prix. Chercher du poke régulier plutôt qu'un all-in.",items:""},
+  {n:"Syndra",s:"bubble",d:3,tip:"Matchup très dépendant des skillshots. Le poke constant fonctionne bien.",items:""},
+  {n:"Malzahar",s:"bubble",d:3,tip:"Détruire son passif avant de tenter une bulle.",items:"Banshee envisageable"},
+  {n:"Anivia",s:"bubble",d:3,tip:"Détruire l'œuf rapidement avec le jungler quand une occasion se présente.",items:"Orbe de l'oubli si nécessaire"},
+  {n:"Zed",s:"anti",d:1,tip:"Rush Zhonya quasiment systématique.",items:"Zhonya"},
+  {n:"Pantheon",s:"anti",d:2,tip:"Respecter énormément son niveau 2.",items:""},
+  {n:"Yone",s:"anti",d:2,tip:"Armguard possible si besoin.",items:"Armguard si besoin"},
+  {n:"Yasuo",s:"anti",d:2,tip:"Faire sauter son bouclier avant de chercher un gros trade.",items:""},
+  {n:"Diana",s:"anti",d:2,tip:"Respecter son niveau 6 et ses all-ins.",items:""},
+  {n:"Qiyana",s:"anti",d:2,tip:"Rush Zhonya très souvent rentable.",items:"Zhonya"},
+  {n:"Naafiri",s:"anti",d:2,tip:"Rush Zhonya souvent très rentable.",items:"Zhonya"},
+  {n:"Talon",s:"anti",d:2,tip:"Armguard ou Zhonya très souvent rentables.",items:"Zhonya / Armguard"},
+  {n:"Akali",s:"anti",d:3,tip:"Rush Zhonya très souvent. Éviter de gaspiller la bulle lorsqu'elle possède son nuage.",items:"Zhonya"},
+  {n:"Irelia",s:"anti",d:3,tip:"Respecter ses stacks de passif et éviter de lui donner des resets sur les sbires.",items:""},
+  {n:"Akshan",s:"anti",d:3,tip:"Respecter énormément les trades prolongés.",items:""},
+  {n:"Ambessa",s:"anti",d:3,tip:"Respecter ses dashs et ses fenêtres d'engage.",items:""},
+  {n:"Fizz",s:"anti",d:4,tip:"C'est l'un des matchups où l'erreur se paie le plus cher.",items:"Zhonya rush"},
+];
+const DIFF_LABELS=["Facile","Facile+","Neutre","Difficile","Très difficile"];
+const STYLE_LABELS={bubble:"Style bubble",std:"Standard",anti:"Anti-assassin",tank:"Anti-tank mid"};
+let activeFilter="all",openCard=null;
+function setFilter(btn,f){document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));btn.classList.add("active");activeFilter=f;openCard=null;render()}
+function render(){
+  const q=document.getElementById("search").value.toLowerCase();
+  let filtered=DATA.filter(c=>(activeFilter==="all"||c.s===activeFilter)&&(!q||c.n.toLowerCase().includes(q)));
+  if(!filtered.length){document.getElementById("root").innerHTML='<p class="empty">Aucun champion trouvé</p>';return}
+  const byDiff={};
+  filtered.forEach(c=>{if(!byDiff[c.d])byDiff[c.d]=[];byDiff[c.d].push(c)});
+  let html="";
+  Object.keys(byDiff).sort((a,b)=>a-b).forEach(d=>{
+    html+=`<div class="section"><div class="section-title">${DIFF_LABELS[d]}</div><div class="champ-list">`;
+    byDiff[d].forEach(c=>{
+      const isOpen=openCard===c.n;
+      html+=`<div class="champ-card${isOpen?" open":""}" onclick="toggle('${c.n}')">
+        <div class="champ-header">
+          <div class="diff-dot diff-${c.d}"></div>
+          <span class="champ-name">${c.n}</span>
+          <span class="badge ${c.s}">${STYLE_LABELS[c.s]}</span>
+          <span class="chevron">&#8964;</span>
+        </div>
+        <div class="champ-detail">
+          ${c.tip}
+          ${c.items?`<span class="items">🛒 ${c.items}</span>`:""}
+          <div class="rune-box">${RUNES[c.s]}</div>
+        </div>
+      </div>`;
+    });
+    html+=`</div></div>`;
+  });
+  document.getElementById("root").innerHTML=html;
+}
+function toggle(name){openCard=openCard===name?null:name;render()}
+render();
+</script>
+</body>
+</html>
